@@ -769,39 +769,34 @@
   // Canonical digest-stamped audited brief exporter
   // ---------------------------------------------------------------------------
 
+  var CANONICAL_DEPTH_LIMIT = 200;
+
   function canonicalStringify(value) {
-    if (value === null || value === undefined) {
+    function write(item, stack, depth) {
+      if (item === null || item === undefined) return "null";
+      var t = typeof item;
+      if (t === "number") return Number.isFinite(item) ? JSON.stringify(item) : "null";
+      if (t === "boolean" || t === "string") return JSON.stringify(item);
+      if (Array.isArray(item) || t === "object") {
+        if (depth > CANONICAL_DEPTH_LIMIT) throw new TypeError("nested value exceeds the canonical depth limit");
+        if (stack.indexOf(item) !== -1) throw new TypeError("cyclic value cannot be canonicalized");
+        var next = stack.concat([item]);
+        var i, parts;
+        if (Array.isArray(item)) {
+          parts = [];
+          for (i = 0; i < item.length; i += 1) parts.push(write(item[i], next, depth + 1));
+          return "[" + parts.join(",") + "]";
+        }
+        var keys = [];
+        for (var k in item) if (hasOwn(item, k)) keys.push(k);
+        keys.sort();
+        parts = [];
+        for (i = 0; i < keys.length; i += 1) parts.push(JSON.stringify(keys[i]) + ":" + write(item[keys[i]], next, depth + 1));
+        return "{" + parts.join(",") + "}";
+      }
       return "null";
     }
-    var t = typeof value;
-    if (t === "number") {
-      return Number.isFinite(value) ? JSON.stringify(value) : "null";
-    }
-    if (t === "boolean" || t === "string") {
-      return JSON.stringify(value);
-    }
-    if (Array.isArray(value)) {
-      var parts = [];
-      for (var i = 0; i < value.length; i += 1) {
-        parts.push(canonicalStringify(value[i]));
-      }
-      return "[" + parts.join(",") + "]";
-    }
-    if (t === "object") {
-      var keys = [];
-      for (var k in value) {
-        if (hasOwn(value, k)) {
-          keys.push(k);
-        }
-      }
-      keys.sort();
-      var kv = [];
-      for (var j = 0; j < keys.length; j += 1) {
-        kv.push(JSON.stringify(keys[j]) + ":" + canonicalStringify(value[keys[j]]));
-      }
-      return "{" + kv.join(",") + "}";
-    }
-    return "null";
+    return write(value, [], 0);
   }
 
   function buildCanonicalPayload(setlistResult, meta) {
@@ -1028,7 +1023,13 @@
       }
       var digest = parsed && parsed.integrity && parsed.integrity.digest;
       out.digest = isHex64(digest) ? digest : null;
-      var recomputed = sha256Hex(canonicalStringify(parsed ? parsed.brief : null));
+      var recomputed;
+      try {
+        recomputed = sha256Hex(canonicalStringify(parsed ? parsed.brief : null));
+      } catch (canonicalErr) {
+        out.detail = "brief cannot be canonicalized safely";
+        return out;
+      }
       var ok = isHex64(digest) && digest === recomputed;
       if (ok && expected) {
         ok = digest === expected;

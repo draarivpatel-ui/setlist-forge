@@ -1410,3 +1410,22 @@ test("L580-06: stylesheet honors reduced motion", () => {
   assert.match(css, /transition-duration:\s*0\.01ms\s*!important/);
   assert.match(css, /scroll-behavior:\s*auto\s*!important/);
 });
+
+
+test("canonicalStringify rejects cyclic and over-deep structures without hanging", () => {
+  const cyclic = {};
+  cyclic.self = cyclic;
+  assert.throws(() => Lab.canonicalStringify(cyclic), /cyclic/i);
+  let deep = 0;
+  for (let i = 0; i < 203; i += 1) deep = { a: deep };
+  assert.throws(() => Lab.canonicalStringify(deep), /depth limit|cyclic/i);
+});
+
+test("JSON verification fails closed when a brief cannot be canonicalized", () => {
+  let deep = 0;
+  for (let i = 0; i < 203; i += 1) deep = { a: deep };
+  const text = JSON.stringify({ integrity: { digest: "0".repeat(64) }, brief: deep });
+  const out = Lab.verifyAuditedExport("json", text, "0".repeat(64));
+  assert.equal(out.ok, false);
+  assert.match(out.detail, /canonicalized/i);
+});
