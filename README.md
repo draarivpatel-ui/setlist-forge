@@ -1,6 +1,6 @@
 # SetlistForge
 
-Cross-domain music, film, literary, and sonic mood arc planner built for the Qloo Agentic Hackathon. Live at [aariv.me/setlist-forge](https://aariv.me/setlist-forge/).
+Cross-domain music, film, literary, and sonic mood arc planner built for the Qloo Agentic Hackathon. Live at [aariv.xyz/setlist-forge](https://aariv.xyz/setlist-forge/).
 
 ## Overview
 
