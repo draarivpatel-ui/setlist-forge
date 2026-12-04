@@ -292,6 +292,11 @@
     // DOM References
     const scenarioSelect = document.getElementById("scenarioSelect");
     const auditionFullArcBtn = document.getElementById("auditionFullArcBtn");
+    const judgeDemoBtn = document.getElementById("judgeDemoBtn");
+    const judgeDemoLiveCard = document.getElementById("judgeDemoLiveCard");
+    const judgeDemoStatus = document.getElementById("judgeDemoStatus");
+    const judgeDemoEmpty = document.getElementById("judgeDemoEmpty");
+    const judgeDemoMetrics = document.getElementById("judgeDemoMetrics");
     const toggleDrawerBtn = document.getElementById("toggleDrawerBtn");
     const closeDrawerBtn = document.getElementById("closeDrawerBtn");
     const qlooExportDrawer = document.getElementById("qlooExportDrawer");
@@ -739,6 +744,153 @@
             spec.chordAHz[0] + "Hz -> " + spec.chordBHz[0] + "Hz // LP " + spec.filterCutoffHz + "Hz";
         }
       });
+    }
+
+    // -----------------------------------------------------------------
+    // One-click judge proof demo
+    // -----------------------------------------------------------------
+
+    function setJudgeDemoStatus(text, statusKind) {
+      if (judgeDemoStatus) {
+        judgeDemoStatus.textContent = text;
+        judgeDemoStatus.classList.toggle("is-verified", statusKind === "verified");
+        judgeDemoStatus.classList.toggle("has-error", statusKind === "error");
+      }
+      if (judgeDemoLiveCard) {
+        judgeDemoLiveCard.classList.toggle("is-verified", statusKind === "verified");
+        judgeDemoLiveCard.classList.toggle("has-error", statusKind === "error");
+      }
+    }
+
+    function clearJudgeDemoMetrics() {
+      if (!judgeDemoMetrics) {
+        return;
+      }
+      while (judgeDemoMetrics.firstChild) {
+        judgeDemoMetrics.removeChild(judgeDemoMetrics.firstChild);
+      }
+    }
+
+    function appendJudgeDemoMetric(label, value) {
+      if (!judgeDemoMetrics) {
+        return;
+      }
+      const item = document.createElement("div");
+      item.className = "judge-proof-item";
+      const labelEl = document.createElement("span");
+      labelEl.className = "judge-proof-label";
+      labelEl.textContent = label;
+      const valueEl = document.createElement("strong");
+      valueEl.className = "judge-proof-value";
+      valueEl.textContent = value;
+      item.appendChild(labelEl);
+      item.appendChild(valueEl);
+      judgeDemoMetrics.appendChild(item);
+    }
+
+    function appendJudgeDemoNote(text) {
+      if (!judgeDemoMetrics) {
+        return;
+      }
+      const note = document.createElement("p");
+      note.className = "judge-proof-note";
+      note.textContent = text;
+      judgeDemoMetrics.appendChild(note);
+    }
+
+    function runJudgeDemo() {
+      if (!judgeDemoMetrics || !judgeDemoLiveCard) {
+        return;
+      }
+      const startedAt = Date.now();
+      if (judgeDemoBtn) {
+        judgeDemoBtn.disabled = true;
+        judgeDemoBtn.textContent = "Running Judge Demo";
+      }
+      setJudgeDemoStatus("Computing live proof", "");
+      clearJudgeDemoMetrics();
+      if (judgeDemoEmpty) {
+        judgeDemoEmpty.hidden = true;
+      }
+
+      try {
+        const runOptions = {
+          seedIds: state.seedIds.slice(),
+          targetLength: state.targetLength,
+          arcPresetId: state.arcPresetId,
+          customControlPoints: state.controlPoints.slice(),
+          pinnedTracks: Object.assign({}, state.pinnedTracks),
+          weights: Object.assign({}, state.weights)
+        };
+        const result = lab.available
+          ? LabApi.sequenceWithStrategy(state.strategyId || "balanced-beam", runOptions)
+          : Engine.sequenceSetlist(runOptions);
+        if (!result.strategyId) {
+          result.strategyId = "balanced-beam";
+          result.strategyName = "Balanced Beam Search";
+        }
+        state.currentResult = result;
+        renderCurrentResult();
+
+        const metrics = lab.available
+          ? LabApi.computeSequenceMetrics(result, result.pinnedAnchors || state.pinnedTracks || {})
+          : null;
+        const trackIds = result.tracks.map(function (item) { return item.track && item.track.id; });
+        const uniqueCount = new Set(trackIds).size;
+        let cleanVerdict = null;
+        let tamperVerdict = null;
+        let digestPrefix = "Unavailable";
+        let integrityValue = "Not run";
+        let tamperValue = "Not run";
+
+        if (lab.available) {
+          const bundle = LabApi.auditedBundle(result, { strategyId: result.strategyId || state.strategyId });
+          cleanVerdict = LabApi.verifyAuditedExport("json", bundle.exports.json, bundle.digest);
+          const tampered = LabApi.demoTamperExport("json", bundle.exports.json);
+          tamperVerdict = LabApi.verifyAuditedExport("json", tampered, bundle.digest);
+          digestPrefix = bundle.digest.slice(0, 12);
+          integrityValue = (cleanVerdict.ok ? "Verified " : "Mismatch ") + digestPrefix;
+          tamperValue = tamperVerdict.ok ? "Missed" : "Caught";
+        }
+
+        const elapsedMs = Math.max(0, Date.now() - startedAt);
+        const harmonicValue = metrics
+          ? Math.round(metrics.camelotCompatiblePct * 100) + "% / " + metrics.clashCount + " clashes"
+          : Math.round(result.summary.meanHarmonicSmoothness * 100) + "% smooth";
+
+        appendJudgeDemoMetric("Overall arc", Math.round(result.summary.overallSetlistScore * 100) + "%");
+        appendJudgeDemoMetric("Mean seed affinity", Math.round(result.summary.meanAffinity * 100) + "%");
+        appendJudgeDemoMetric("Energy fit", Math.round(result.summary.energyFitScore * 100) + "% / MSE " + result.summary.energyMse.toFixed(4));
+        appendJudgeDemoMetric("Camelot transitions", harmonicValue);
+        appendJudgeDemoMetric("Unique tracks", uniqueCount + " / " + result.tracks.length);
+        appendJudgeDemoMetric("SHA-256 brief", integrityValue);
+        appendJudgeDemoMetric("Tamper test", tamperValue);
+        appendJudgeDemoMetric("Compute time", elapsedMs + " ms");
+
+        const domainCount = result.seedProfile && Array.isArray(result.seedProfile.domainsRepresented)
+          ? result.seedProfile.domainsRepresented.length
+          : 0;
+        appendJudgeDemoNote(
+          "Computed from " + result.seedProfile.seeds.length + " active seeds across " + domainCount +
+          " cultural domains with " + (result.strategyName || "Balanced Beam Search") + " on the " +
+          result.arcPresetName + " arc. Camelot path " + result.summary.camelotPath + "."
+        );
+
+        const proofOk = uniqueCount === result.tracks.length &&
+          (!metrics || metrics.zeroDuplicateTracks) &&
+          (!lab.available || (cleanVerdict && cleanVerdict.ok && tamperVerdict && !tamperVerdict.ok));
+        setJudgeDemoStatus(proofOk ? "Live proof verified" : "Proof needs review", proofOk ? "verified" : "error");
+      } catch (err) {
+        clearJudgeDemoMetrics();
+        appendJudgeDemoMetric("Demo status", "Engine error");
+        appendJudgeDemoNote("The judge demo could not complete. " + (err && err.message ? err.message : err));
+        setJudgeDemoStatus("Proof could not run", "error");
+      } finally {
+        if (judgeDemoBtn) {
+          judgeDemoBtn.disabled = false;
+          judgeDemoBtn.textContent = "Run 30s Judge Demo";
+        }
+      }
     }
 
     // -----------------------------------------------------------------
@@ -1353,6 +1505,10 @@
       });
     }
 
+    if (judgeDemoBtn) {
+      judgeDemoBtn.addEventListener("click", runJudgeDemo);
+    }
+
     if (toggleDrawerBtn && qlooExportDrawer) {
       toggleDrawerBtn.addEventListener("click", function () {
         const isHidden = qlooExportDrawer.hasAttribute("hidden");
@@ -1739,7 +1895,8 @@
       recomputeAndRender: recomputeAndRender,
       triggerTransitionAudition: triggerTransitionAudition,
       restoreStateFromHash: restoreStateFromHash,
-      runLabSelfTests: runLabSelfTests
+      runLabSelfTests: runLabSelfTests,
+      runJudgeDemo: runJudgeDemo
     };
   }
 

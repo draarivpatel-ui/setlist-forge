@@ -12,6 +12,7 @@ SetlistForge pairs Qloo-style cross-domain cultural entity conditioning with a h
 4. **Harmonic & Beam-Search Lab**: A deterministic audit panel (`harmonic-lab.js`) that evaluates five sequencing strategies (`greedy-affinity`, `energy-spline-only`, `camelot-strict`, `balanced-beam`, `pinned-anchor-beam`) across all four shipped energy arcs, reporting Camelot-compatible transition rate, clash count, energy MSE, mean seed affinity, max BPM jump, and arc score, plus a 24-key SVG Camelot wheel with the setlist path and a target-vs-actual energy telemetry chart.
 5. **SHA-256 Audited Exports & Share Links**: The lab stamps one canonical brief digest (pure-JS FIPS 180-4 SHA-256, zero dependencies) into the on-page fingerprint, JSON export, CSV provenance header, and Markdown footer so any byte-level tamper fails verification. `#slf=` URL-hash bookmarks round-trip arc, length, strategy, seeds, and pins.
 6. **Live Qloo Insights API Connector & Multi-Format Export**: Optional drawer to query `https://hackathon.api.qloo.com/v2/insights` with a live API key and export playlists as `.m3u8`, `.json`, or Markdown liner notes.
+7. **One-Click Judge Proof Demo**: An above-the-fold problem statement and accessible live proof card explain the curator pain point, while the `Run 30s Judge Demo` button recomputes the active scenario through the real beam-search engine. The card reports the resulting arc score, seed affinity, energy MSE, Camelot compatibility, unique-track invariant, SHA-256 verification, tamper detection, and measured compute time.
 
 ## Honest Disclosures
 
@@ -19,6 +20,7 @@ SetlistForge pairs Qloo-style cross-domain cultural entity conditioning with a h
 - The live Qloo connector is strictly opt-in: it only calls the Insights API after a judge pastes a key and clicks fetch. Live results are displayed as returned; they are never claimed to re-synchronize the local deterministic centroid.
 - Web Audio runs only after an explicit user click, consistent with browser autoplay policies.
 - The Harmonic Lab comparator evaluates strategies on the shipped 18-track catalog; the comparator numbers are real computed outputs, not marketing copy.
+- The judge demo has no canned metrics. Every click sequences the active seeds and arc again, recomputes the invariant checks, verifies a fresh audited export, and measures its own runtime.
 
 ## Running Locally
 

@@ -195,6 +195,130 @@ body {
   text-decoration: underline;
 }
 
+/* Problem Statement + Judge Proof */
+.problem-proof-band {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(420px, 1.1fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 20px;
+}
+
+.problem-statement {
+  margin: 0;
+  padding: 18px 20px;
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hardware);
+  color: var(--ink-carbon);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.38;
+}
+
+.judge-proof-card {
+  padding: 16px 18px;
+  background-color: var(--bg-console);
+  border: 1.5px solid var(--border-console);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hardware);
+}
+
+.judge-proof-card.is-verified {
+  border-color: var(--vu-emerald);
+}
+
+.judge-proof-card.has-error {
+  border-color: var(--signal-vermilion);
+}
+
+.judge-proof-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border-console);
+}
+
+.judge-proof-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink-carbon);
+}
+
+.judge-proof-status {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-subtle);
+  text-align: right;
+}
+
+.judge-proof-status.is-verified {
+  color: var(--vu-emerald);
+}
+
+.judge-proof-status.has-error {
+  color: var(--signal-vermilion);
+}
+
+.judge-proof-empty {
+  margin: 12px 0 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.judge-proof-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.judge-proof-grid:empty {
+  display: none;
+}
+
+.judge-proof-item {
+  min-width: 0;
+  padding: 10px 12px;
+  background-color: var(--bg-recessed);
+  border: 1px solid var(--border-console);
+  border-radius: var(--radius-sm);
+}
+
+.judge-proof-label {
+  display: block;
+  color: var(--ink-subtle);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.judge-proof-value {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink-carbon);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.judge-proof-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 10px 12px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-console);
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 /* Main Console Grid */
 .console-grid {
   display: grid;
@@ -1333,6 +1457,9 @@ body {
    content width so narrow viewports never force horizontal overflow. */
 .console-grid > *,
 .lab-grid > *,
+.problem-proof-band > *,
+.judge-proof-head > *,
+.judge-proof-grid > *,
 .header-actions,
 .header-actions > *,
 .module-header > *,
@@ -1371,8 +1498,12 @@ body {
 }
 
 @media (max-width: 1024px) {
-  .console-grid {
+  .console-grid,
+  .problem-proof-band {
     grid-template-columns: 1fr;
+  }
+  .judge-proof-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .telemetry-strip {
     grid-template-columns: repeat(2, 1fr);

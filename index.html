@@ -32,6 +32,9 @@
         </div>
 
         <div class="header-button-group">
+          <button type="button" id="judgeDemoBtn" class="btn btn-primary" aria-controls="judgeDemoLiveCard">
+            Run 30s Judge Demo
+          </button>
           <button type="button" id="auditionFullArcBtn" class="btn btn-secondary">
             Audition Setlist Chords
           </button>
@@ -41,6 +44,22 @@
         </div>
       </div>
     </header>
+
+    <section class="problem-proof-band" aria-label="Problem statement and judge proof demo">
+      <p class="problem-statement">
+        Curators still translate film, book, and venue taste into coherent setlists by hand, which lets weak seed matching, key clashes, and broken energy arcs reach the final performance.
+      </p>
+      <article class="judge-proof-card" id="judgeDemoLiveCard" aria-live="polite" aria-atomic="true">
+        <div class="judge-proof-head">
+          <h2>Judge proof card</h2>
+          <span id="judgeDemoStatus" class="judge-proof-status">Ready for a live computation</span>
+        </div>
+        <p id="judgeDemoEmpty" class="judge-proof-empty">
+          Press Run 30s Judge Demo to compute a fresh proof from the local engine.
+        </p>
+        <div id="judgeDemoMetrics" class="judge-proof-grid"></div>
+      </article>
+    </section>
 
     <!-- Main Two-Column Console Workspace -->
     <main class="console-grid" role="main" id="mainWorkspace">
